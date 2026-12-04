@@ -1,0 +1,17 @@
+{
+  "name": "zlib-mirror-worker",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Z-Library Cloudflare Worker 镜像 + D1 静态资源缓存 + 管理后台",
+  "scripts": {
+    "sync:page": "node scripts/sync-page.mjs",
+    "dev": "npm run sync:page && wrangler dev",
+    "deploy": "npm run sync:page && wrangler deploy",
+    "build": "npm run sync:page && wrangler deploy --dry-run --outdir dist",
+    "test": "npm run sync:page && node --test test/worker.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,41 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "zlibrary"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# ---------- 变量 ----------
+[vars]
+# 回源站域名。失效时只改这一行（Z-Library 公开域名会被持续查封/劫持）
+# 2026-12-04 实测：z-lib.ms 可用（返回 503 PoW 挑战页属正常）
+#   已失效：singlelogin.rs / z-library.sk / 1lib.sk / z-lib.bz（均指向 Facebook IP 段）
+#           z-lib.sk（IPv6 同样是 face:b00c 段，返回 307 自跳转 -> 镜像无限重定向）
+ZLIBRARY_DOMAIN = "z-lib.ms"
+
+# 服务端解 PoW：源站的 c_token 绑定出口 IP，而 Workers 每次请求的出口 IP 是从池子里挑的，
+# 所以「让浏览器解」只有约 50% 概率能进（其余会反复弹验证页）。
+# 打开后由 Worker 在同一次调用内解掉，命中率接近 100%，用户完全看不到验证页。
+# 代价：每次约 20-40ms CPU。Workers 免费计划只有 10ms，会触发 1102 —— 免费计划请保持 off。
+POW_SOLVER = "on"
+# 求解时间预算（毫秒），超时则回退到浏览器求解
+POW_BUDGET_MS = "1200"
+
+# 管理员口令建议用 secret 覆盖（不要写进仓库）：
+#   npx wrangler secret put ADMIN_PASSWORD
+# 不设置时回落到 src/config.js 里的默认值。
+
+# ---------- D1 ----------
+# 创建数据库：npx wrangler d1 create zlib-assets
+# 然后把返回的 database_id 填到下面
+[[d1_databases]]
+binding = "DB"
+database_name = "zlib-assets"
+database_id = "6cd32b84-d5f2-4a47-a061-39211e2c6ca6"
+
+# ---------- 可观测 ----------
+[observability]
+enabled = true
+
+# ---------- 自定义域名（可选） ----------
+# [[routes]]
+# pattern = "your-domain.com/*"
+# zone_name = "your-domain.com"

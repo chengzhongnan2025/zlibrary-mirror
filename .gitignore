@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store
+
+# 本地助手工作区（含部署账号等私有记录），不要提交
+.workbuddy-ai/

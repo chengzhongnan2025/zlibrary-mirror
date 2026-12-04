@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Z-Library 静态资源管控中心</title>
+<style>
+:root{
+  --bg-base:#0a0d14; --bg-surface:#111726; --bg-card:rgba(22,30,48,.72);
+  --border:rgba(255,255,255,.08); --border-hover:rgba(99,102,241,.4);
+  --primary:#6366f1; --primary-hover:#4f46e5; --glow:rgba(99,102,241,.25);
+  --accent:#06b6d4; --text:#f8fafc; --muted:#94a3b8;
+  --danger:#ef4444; --success:#10b981; --warn:#f59e0b;
+  --radius:12px; --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg-base); color:var(--text); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  display:flex; flex-direction:column; background-attachment:fixed;
+  background-image:radial-gradient(circle at 15% 20%,rgba(99,102,241,.12) 0,transparent 40%),
+                   radial-gradient(circle at 85% 75%,rgba(6,182,212,.10) 0,transparent 45%);
+}
+.glass{background:var(--bg-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:var(--radius)}
+.navbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.9rem 1.6rem;border-bottom:1px solid var(--border);
+  background:rgba(17,23,38,.85);backdrop-filter:blur(12px);position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:center;gap:.6rem;font-size:1.15rem;font-weight:700;
+  background:linear-gradient(135deg,#a5b4fc,#38bdf8);-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;background-clip:text}
+.nav-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:8px;
+  font-size:.86rem;font-weight:500;cursor:pointer;transition:all .18s ease;
+  border:1px solid transparent;font-family:inherit;line-height:1.2}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 12px var(--glow)}
+.btn-primary:hover:not(:disabled){background:var(--primary-hover);transform:translateY(-1px)}
+.btn-secondary{background:rgba(255,255,255,.05);color:var(--text);border-color:var(--border)}
+.btn-secondary:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:var(--border-hover)}
+.btn-danger{background:rgba(239,68,68,.15);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.btn-danger:hover:not(:disabled){background:var(--danger);color:#fff}
+.btn-sm{padding:.32rem .62rem;font-size:.78rem}
+.container{max-width:1380px;margin:0 auto;padding:1.75rem 1.5rem;width:100%;flex:1}
+#login-view{display:flex;align-items:center;justify-content:center;min-height:72vh}
+.login-box{width:100%;max-width:420px;padding:2.5rem;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.login-icon{width:56px;height:56px;border-radius:50%;background:rgba(99,102,241,.15);
+  display:inline-flex;align-items:center;justify-content:center;margin-bottom:1.1rem;color:var(--primary)}
+.login-title{font-size:1.45rem;font-weight:700;margin-bottom:.4rem}
+.login-subtitle{color:var(--muted);font-size:.86rem;margin-bottom:1.9rem;line-height:1.6}
+.form-group{margin-bottom:1.1rem;text-align:left}
+.form-label{display:block;font-size:.75rem;font-weight:600;color:var(--muted);
+  margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em}
+.form-input,.form-select,.form-textarea{width:100%;padding:.68rem .95rem;background:rgba(10,15,26,.8);
+  border:1px solid var(--border);border-radius:8px;color:#fff;font-size:.92rem;outline:none;
+  transition:all .18s;font-family:inherit}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);
+  box-shadow:0 0 0 3px var(--glow)}
+.form-textarea{font-family:var(--mono);font-size:.78rem;resize:vertical}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:1.1rem;margin-bottom:1.6rem}
+.stat-card{padding:1.4rem;display:flex;flex-direction:column;gap:.45rem;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--primary)}
+.stat-card.cyan::before{background:var(--accent)}
+.stat-card.emerald::before{background:var(--success)}
+.stat-card.amber::before{background:var(--warn)}
+.stat-title{font-size:.78rem;color:var(--muted);font-weight:600}
+.stat-value{font-size:1.75rem;font-weight:700;font-family:var(--mono);word-break:break-all}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.3rem;flex-wrap:wrap}
+.search-box{position:relative;flex:1;min-width:240px;max-width:430px}
+.search-box input{padding-left:2.35rem}
+.search-icon{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none}
+.table-wrap{overflow-x:auto;border-radius:var(--radius);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.85rem}
+thead{background:rgba(10,15,26,.9);border-bottom:1px solid var(--border)}
+th{padding:.9rem 1.1rem;font-weight:600;color:var(--muted);text-transform:uppercase;
+  font-size:.72rem;letter-spacing:.06em;white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+td{padding:.85rem 1.1rem;vertical-align:middle}
+.key-cell{font-family:var(--mono);font-size:.8rem;color:#e2e8f0;word-break:break-all;
+  display:flex;align-items:center;gap:.45rem}
+.badge{display:inline-flex;align-items:center;padding:.22rem .55rem;border-radius:6px;
+  font-size:.72rem;font-weight:600;font-family:var(--mono)}
+.badge-font{background:rgba(6,182,212,.15);color:#67e8f9;border:1px solid rgba(6,182,212,.3)}
+.badge-js{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.badge-css{background:rgba(168,85,247,.15);color:#d8b4fe;border:1px solid rgba(168,85,247,.3)}
+.badge-img{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.badge-other{background:rgba(148,163,184,.15);color:#cbd5e1;border:1px solid rgba(148,163,184,.3)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;z-index:100;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.active{opacity:1;pointer-events:auto}
+.modal-card{width:100%;max-width:650px;max-height:90vh;overflow-y:auto;padding:1.9rem;
+  transform:scale(.96);transition:transform .2s}
+.modal-overlay.active .modal-card{transform:scale(1)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.3rem;gap:1rem}
+.modal-title{font-size:1.15rem;font-weight:700;word-break:break-all}
+.close-btn{background:transparent;border:none;color:var(--muted);font-size:1.5rem;
+  cursor:pointer;line-height:1;padding:0 .2rem}
+.close-btn:hover{color:#fff}
+.dropzone{border:2px dashed rgba(255,255,255,.15);border-radius:var(--radius);padding:1.8rem;
+  text-align:center;cursor:pointer;transition:all .18s;background:rgba(10,15,26,.4);margin-bottom:1.1rem}
+.dropzone:hover,.dropzone.dragover{border-color:var(--primary);background:rgba(99,102,241,.08)}
+#toast-container{position:fixed;bottom:1.75rem;right:1.75rem;display:flex;flex-direction:column;
+  gap:.65rem;z-index:200;max-width:min(420px,90vw)}
+.toast{padding:.8rem 1.1rem;border-radius:8px;font-size:.85rem;font-weight:500;
+  box-shadow:0 10px 25px rgba(0,0,0,.4);animation:slideIn .25s cubic-bezier(.16,1,.3,1);
+  display:flex;align-items:center;gap:.5rem;line-height:1.5;word-break:break-word}
+.toast-success{background:#065f46;color:#a7f3d0;border:1px solid #059669}
+.toast-error{background:#881337;color:#fecdd3;border:1px solid #e11d48}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty-state{padding:3.5rem 1rem;text-align:center;color:var(--muted)}
+.banner{padding:.8rem 1.1rem;border-radius:10px;margin-bottom:1.2rem;font-size:.85rem;
+  display:flex;gap:.6rem;align-items:flex-start;line-height:1.6}
+.banner-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
+.banner-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fca5a5}
+.hidden{display:none!important}
+code{font-family:var(--mono);font-size:.8rem;background:rgba(255,255,255,.07);
+  padding:.1rem .35rem;border-radius:4px}
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+    </svg>
+    Z-Library 静态资源管控中心
+  </div>
+  <div class="nav-actions hidden" id="nav-actions">
+    <button class="btn btn-secondary btn-sm" onclick="openUpload()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      新增/上传
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="showDiag()">诊断</button>
+    <button class="btn btn-danger btn-sm" onclick="confirmClearAll()">清空全库</button>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">退出</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 登录 -->
+  <section id="login-view">
+    <div class="glass login-box">
+      <div class="login-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h1 class="login-title">管理员身份认证</h1>
+      <p class="login-subtitle">请输入管理员口令进入静态资源管控系统</p>
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="admin-pwd">口令密码</label>
+          <input class="form-input" type="password" id="admin-pwd"
+                 placeholder="请输入管理员密码..." autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit" id="login-btn"
+                style="width:100%;justify-content:center;padding:.72rem">解锁并进入控制台</button>
+      </form>
+      <p id="login-hint" class="hidden" style="margin-top:1rem;font-size:.78rem;color:#fca5a5;line-height:1.6"></p>
+    </div>
+  </section>
+
+  <!-- 控制台 -->
+  <section id="dashboard-view" class="hidden">
+    <div id="db-banner" class="banner banner-err hidden"></div>
+
+    <div class="stats-grid">
+      <div class="glass stat-card">
+        <span class="stat-title">已缓存静态文件总数</span>
+        <span class="stat-value" id="stat-total">0</span>
+      </div>
+      <div class="glass stat-card cyan">
+        <span class="stat-title">D1 占用空间估算</span>
+        <span class="stat-value" id="stat-size">0 B</span>
+      </div>
+      <div class="glass stat-card emerald">
+        <span class="stat-title">加速模式</span>
+        <span class="stat-value" style="font-size:1.15rem;color:#34d399">D1 Base64 直出</span>
+      </div>
+      <div class="glass stat-card amber">
+        <span class="stat-title">单文件上限</span>
+        <span class="stat-value" id="stat-limit" style="font-size:1.15rem;color:#fcd34d">700 KB</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input class="form-input" type="text" id="search-input"
+               placeholder="按路径关键字检索 (font / global-d / svg)...">
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <select class="form-select" id="filter-type" style="width:auto">
+          <option value="">全部类型</option>
+          <option value="font">字体 Fonts</option>
+          <option value="javascript">脚本 JavaScript</option>
+          <option value="css">样式 CSS</option>
+          <option value="image">图像 Images/SVG</option>
+        </select>
+        <button class="btn btn-secondary" onclick="fetchAssets()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          刷新
+        </button>
+      </div>
+    </div>
+
+    <div class="glass table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>资源路径 Key</th><th>MIME</th><th>体积</th><th>缓存时间</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="assets-tbody">
+          <tr><td colspan="5" class="empty-state">正在查询 D1 缓存资源...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- 上传 / 编辑 -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="glass modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">新增/上传静态资源</h2>
+      <button class="close-btn" onclick="closeModal('edit-modal')">&times;</button>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           style="color:var(--primary);margin-bottom:.4rem">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+      </svg>
+      <div style="font-weight:600;margin-bottom:.2rem">拖拽静态资源文件到此处，或点击选择本地文件</div>
+      <div style="font-size:.78rem;color:var(--muted)">自动转 Base64 存入 D1（ttf/woff2/js/css/svg/png 等）</div>
+      <input type="file" id="file-picker" style="display:none">
+    </div>
+    <form id="asset-form">
+      <input type="hidden" id="edit-old-key">
+      <div class="form-group">
+        <label class="form-label" for="asset-key">资源相对路径（必须以 / 开头）</label>
+        <input class="form-input" type="text" id="asset-key" placeholder="/resources/fonts/zlibicons.ttf" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="asset-mime">MIME 类型 (Content-Type)</label>
+        <input class="form-input" type="text" id="asset-mime" placeholder="font/ttf" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="asset-content">Base64 内容</label>
+        <textarea class="form-textarea" id="asset-content" rows="5" required
+                  placeholder="选择文件后自动填充，也可手动粘贴 Base64"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.3rem">
+        <button class="btn btn-secondary" type="button" onclick="closeModal('edit-modal')">取消</button>
+        <button class="btn btn-primary" type="submit" id="save-btn">确认存入</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 预览 -->
+<div class="modal-overlay" id="preview-modal">
+  <div class="glass modal-card" style="max-width:760px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="preview-title">资源实时预览</h2>
+      <button class="close-btn" onclick="closeModal('preview-modal')">&times;</button>
+    </div>
+    <div id="preview-container" style="margin-bottom:1.2rem;text-align:center"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
+      <span id="preview-meta" style="font-size:.8rem;color:var(--muted);font-family:var(--mono)"></span>
+      <button class="btn btn-secondary" onclick="closeModal('preview-modal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 诊断 -->
+<div class="modal-overlay" id="diag-modal">
+  <div class="glass modal-card" style="max-width:560px">
+    <div class="modal-header">
+      <h2 class="modal-title">运行环境诊断</h2>
+      <button class="close-btn" onclick="closeModal('diag-modal')">&times;</button>
+    </div>
+    <div style="display:flex;gap:.5rem;align-items:flex-end;margin-bottom:1rem">
+      <div style="flex:1">
+        <label class="form-label" for="probe-domain">测试源站域名（从 Cloudflare 网络实测）</label>
+        <input class="form-input" type="text" id="probe-domain" placeholder="例如 z-lib.xxx">
+      </div>
+      <button class="btn btn-primary" type="button" id="probe-btn" onclick="probeOrigin()">测试</button>
+    </div>
+    <pre id="probe-result" class="hidden" style="font-family:var(--mono);font-size:.78rem;line-height:1.7;
+         white-space:pre-wrap;word-break:break-all;color:#cbd5e1;margin-bottom:1rem"></pre>
+    <pre id="diag-body" style="font-family:var(--mono);font-size:.78rem;line-height:1.7;
+         white-space:pre-wrap;word-break:break-all;color:#cbd5e1"></pre>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const API = "/admin/api";
+  const TOKEN_KEY = "zlib_admin_token";
+  const HAS_DB = __HAS_DB__;
+
+  const state = {
+    token: localStorage.getItem(TOKEN_KEY) || "",
+    assets: [],
+    searchTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------------- 工具 ---------------- */
+  function toast(msg, isError) {
+    const el = document.createElement("div");
+    el.className = "toast " + (isError ? "toast-error" : "toast-success");
+    el.textContent = msg;
+    $("toast-container").appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(10px)";
+      setTimeout(() => el.remove(), 220);
+    }, 3200);
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB"];
+    const i = Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+    return (n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + " " + units[i];
+  }
+
+  function badge(mime) {
+    const m = String(mime || "").toLowerCase();
+    if (m.includes("font") || m.includes("ttf") || m.includes("woff") || m.includes("otf"))
+      return '<span class="badge badge-font">FONT</span>';
+    if (m.includes("javascript")) return '<span class="badge badge-js">JS</span>';
+    if (m.includes("css")) return '<span class="badge badge-css">CSS</span>';
+    if (m.includes("svg") || m.includes("image")) return '<span class="badge badge-img">IMG</span>';
+    return '<span class="badge badge-other">OTHER</span>';
+  }
+
+  /* ---------------- 请求封装 ---------------- */
+  async function api(path, options) {
+    const opts = Object.assign({ method: "GET" }, options || {});
+    opts.headers = Object.assign({}, opts.headers || {});
+    if (state.token) opts.headers["Authorization"] = "Bearer " + state.token;
+    if (opts.body) opts.headers["content-type"] = "application/json";
+    opts.credentials = "same-origin";
+
+    const res = await fetch(API + path, opts);
+    let data = null;
+    const text = await res.text();
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (_) {
+      // 后端返回了非 JSON（通常是 Worker 内部错误页 / 502）
+      throw new Error("服务端返回了非 JSON 响应 (HTTP " + res.status + ")：" + text.slice(0, 120));
+    }
+    if (res.status === 401) {
+      const err = new Error((data && (data.error || data.message)) || "登录已过期");
+      err.unauthorized = true;
+      throw err;
+    }
+    if (!res.ok || data.success === false) {
+      throw new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+    }
+    return data;
+  }
+
+  /* ---------------- 登录 / 会话 ---------------- */
+  function showLogin(message) {
+    $("login-view").classList.remove("hidden");
+    $("dashboard-view").classList.add("hidden");
+    $("nav-actions").classList.add("hidden");
+    const pwd = $("admin-pwd");
+    if (pwd) pwd.value = "";
+    const hint = $("login-hint");
+    if (message) {
+      hint.textContent = message;
+      hint.classList.remove("hidden");
+    } else {
+      hint.classList.add("hidden");
+    }
+  }
+
+  function showDashboard() {
+    $("login-view").classList.add("hidden");
+    $("dashboard-view").classList.remove("hidden");
+    $("nav-actions").classList.remove("hidden");
+    renderDbBanner();
+    fetchAssets();
+  }
+
+  function renderDbBanner() {
+    const el = $("db-banner");
+    if (HAS_DB) {
+      el.classList.add("hidden");
+      return;
+    }
+    el.className = "banner banner-err";
+    el.innerHTML = "<strong>D1 未绑定：</strong>页面可以打开，但所有资源接口都会失败。请检查 " +
+      "<code>wrangler.toml</code> 中的 <code>[[d1_databases]]</code> 是否 <code>binding = \"DB\"</code>。";
+  }
+
+  async function login(event) {
+    if (event) event.preventDefault();
+    const pwd = $("admin-pwd").value.trim();
+    if (!pwd) return toast("请输入管理员密码", true);
+    const btn = $("login-btn");
+    btn.disabled = true;
+    btn.textContent = "验证中...";
+    try {
+      const data = await api("/login", { method: "POST", body: JSON.stringify({ password: pwd }) });
+      state.token = data.token;
+      localStorage.setItem(TOKEN_KEY, data.token);
+      toast("身份验证成功");
+      showDashboard();
+    } catch (err) {
+      const hint = $("login-hint");
+      hint.textContent = err.message;
+      hint.classList.remove("hidden");
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "解锁并进入控制台";
+    }
+  }
+
+  async function logout() {
+    try { await api("/logout", { method: "POST" }); } catch (_) {}
+    state.token = "";
+    localStorage.removeItem(TOKEN_KEY);
+    toast("已退出管理后台");
+    showLogin();
+  }
+
+  /** 启动时用 /session 校验旧 token，避免「看起来登录了但每个接口都 401」 */
+  async function bootstrap() {
+    if (!state.token) return showLogin();
+    try {
+      const data = await api("/session");
+      if (data.token) {
+        state.token = data.token;
+        localStorage.setItem(TOKEN_KEY, data.token);
+      }
+      showDashboard();
+    } catch (err) {
+      state.token = "";
+      localStorage.removeItem(TOKEN_KEY);
+      showLogin("登录状态已失效，请重新输入口令。" + (err.message ? "（" + err.message + "）" : ""));
+    }
+  }
+
+  /* ---------------- 资源列表 ---------------- */
+  async function fetchAssets() {
+    const tbody = $("assets-tbody");
+    const q = $("search-input").value.trim();
+    const type = $("filter-type").value;
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">正在查询 D1 缓存资源...</td></tr>';
+    try {
+      const data = await api("/assets?q=" + encodeURIComponent(q) + "&type=" + encodeURIComponent(type));
+      $("stat-total").textContent = data.total || 0;
+      $("stat-size").textContent = fmtBytes(data.total_bytes);
+      state.assets = data.assets || [];
+
+      if (!state.assets.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">暂无匹配的静态资源缓存记录</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.assets.map((item, i) => {
+        const when = item.created_at ? new Date(item.created_at).toLocaleString() : "-";
+        return "<tr>" +
+          '<td><div class="key-cell"><span>' + esc(item.key) + "</span>" +
+            '<button class="btn btn-secondary btn-sm" title="复制路径" onclick="copyKey(' + i + ')">复制</button>' +
+          "</div></td>" +
+          "<td>" + badge(item.content_type) +
+            ' <span style="font-size:.72rem;color:var(--muted);margin-left:4px">' + esc(item.content_type) + "</span></td>" +
+          '<td style="font-family:var(--mono)">' + fmtBytes(item.size_bytes) + "</td>" +
+          '<td style="font-size:.78rem;color:var(--muted)">' + esc(when) + "</td>" +
+          '<td style="text-align:right"><div style="display:inline-flex;gap:.32rem">' +
+            '<button class="btn btn-secondary btn-sm" onclick="previewAsset(' + i + ')">预览</button>' +
+            '<button class="btn btn-secondary btn-sm" onclick="editAsset(' + i + ')">编辑</button>' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteAsset(' + i + ')">删除</button>' +
+          "</div></td></tr>";
+      }).join("");
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state" style="color:var(--danger)">加载失败：' + esc(err.message) + "</td></tr>";
+    }
+  }
+
+  /* ---------------- 弹窗 ---------------- */
+  function openModal(id) { $(id).classList.add("active"); }
+  function closeModal(id) { $(id).classList.remove("active"); }
+
+  function openUpload() {
+    $("modal-title").textContent = "新增/上传静态资源";
+    $("edit-old-key").value = "";
+    $("asset-key").value = "";
+    $("asset-mime").value = "";
+    $("asset-content").value = "";
+    openModal("edit-modal");
+  }
+
+  function processFile(file) {
+    if (!file) return;
+    if (file.size > 700 * 1024) {
+      toast("文件 " + fmtBytes(file.size) + " 超过 700KB 单行上限，D1 无法存储", true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const base64 = String(evt.target.result).split(",")[1] || "";
+      $("asset-content").value = base64;
+
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      const mimeFallback = {
+        js: "application/javascript; charset=utf-8",
+        mjs: "application/javascript; charset=utf-8",
+        css: "text/css; charset=utf-8",
+        svg: "image/svg+xml",
+        json: "application/json; charset=utf-8",
+        ttf: "font/ttf", woff: "font/woff", woff2: "font/woff2", otf: "font/otf", eot: "application/vnd.ms-fontobject",
+        png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+        webp: "image/webp", ico: "image/x-icon", avif: "image/avif", wasm: "application/wasm",
+      };
+      $("asset-mime").value = file.type || mimeFallback[ext] || "application/octet-stream";
+
+      if (!$("asset-key").value) {
+        let prefix = "/resources/";
+        if (["ttf", "woff", "woff2", "otf", "eot"].indexOf(ext) >= 0) prefix = "/resources/fonts/";
+        else if (["js", "mjs"].indexOf(ext) >= 0) prefix = "/resources/build/";
+        else if (ext === "css") prefix = "/resources/css/";
+        else if (["svg", "png", "jpg", "jpeg", "ico", "webp"].indexOf(ext) >= 0) prefix = "/img/";
+        $("asset-key").value = prefix + file.name;
+      }
+      toast("已读取 " + file.name + " (" + fmtBytes(file.size) + ")");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function saveAsset(event) {
+    event.preventDefault();
+    const oldKey = $("edit-old-key").value;
+    const newKey = $("asset-key").value.trim();
+    const mime = $("asset-mime").value.trim();
+    const content = $("asset-content").value.trim();
+    const btn = $("save-btn");
+    btn.disabled = true;
+    btn.textContent = "提交中...";
+    try {
+      const data = oldKey
+        ? await api("/asset", { method: "PUT", body: JSON.stringify({ old_key: oldKey, new_key: newKey, content, content_type: mime }) })
+        : await api("/asset", { method: "POST", body: JSON.stringify({ key: newKey, content, content_type: mime }) });
+      toast(data.message || "保存成功");
+      closeModal("edit-modal");
+      fetchAssets();
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "确认存入";
+    }
+  }
+
+  async function editAsset(index) {
+    const item = state.assets[index];
+    if (!item) return;
+    try {
+      const data = await api("/asset?key=" + encodeURIComponent(item.key));
+      $("modal-title").textContent = "编辑静态资源";
+      $("edit-old-key").value = data.asset.key;
+      $("asset-key").value = data.asset.key;
+      $("asset-mime").value = data.asset.content_type || "";
+      $("asset-content").value = data.asset.content || "";
+      openModal("edit-modal");
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      toast(err.message, true);
+    }
+  }
+
+  async function deleteAsset(index) {
+    const item = state.assets[index];
+    if (!item) return;
+    if (!confirm("确定删除静态资源：\n" + item.key + "\n\n删除后该资源将回源重新下载。")) return;
+    try {
+      const data = await api("/asset?key=" + encodeURIComponent(item.key), { method: "DELETE" });
+      toast(data.message || "已删除");
+      fetchAssets();
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      toast(err.message, true);
+    }
+  }
+
+  async function confirmClearAll() {
+    if (!confirm("【危险】确定清空 D1 中全部静态资源缓存吗？\n清空后所有资源将重新回源下载。")) return;
+    if (!confirm("再次确认：真的要一键清空全量缓存吗？")) return;
+    try {
+      const data = await api("/asset?key=__ALL__", { method: "DELETE" });
+      toast(data.message || "已清空");
+      fetchAssets();
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      toast(err.message, true);
+    }
+  }
+
+  async function previewAsset(index) {
+    const item = state.assets[index];
+    if (!item) return;
+    const box = $("preview-container");
+    const meta = $("preview-meta");
+    $("preview-title").textContent = "预览：" + item.key;
+    box.innerHTML = '<div style="padding:2rem;color:var(--muted)">加载中...</div>';
+    openModal("preview-modal");
+
+    try {
+      const data = await api("/asset?key=" + encodeURIComponent(item.key));
+      const asset = data.asset;
+      const mime = String(asset.content_type || "").toLowerCase();
+      meta.textContent = "格式: " + mime + " | 体积: " + fmtBytes(asset.size_bytes);
+
+      if (mime.indexOf("image") >= 0 || mime.indexOf("svg") >= 0) {
+        box.innerHTML = '<img alt="preview" style="max-width:100%;max-height:420px;border-radius:8px;' +
+          'border:1px solid var(--border);background:rgba(255,255,255,.05);padding:1rem" src="data:' +
+          mime + ";base64," + asset.content + '">';
+        return;
+      }
+
+      if (mime.indexOf("font") >= 0 || /\.(ttf|woff2?|otf)$/i.test(asset.key)) {
+        const fmt = /\.woff2$/i.test(asset.key) ? "woff2" : /\.woff$/i.test(asset.key) ? "woff" : "truetype";
+        const old = document.getElementById("preview-font-style");
+        if (old) old.remove();
+        const style = document.createElement("style");
+        style.id = "preview-font-style";
+        style.textContent = "@font-face{font-family:PreviewFont;src:url(data:" + mime + ";base64," +
+          asset.content + ") format('" + fmt + "');}";
+        document.head.appendChild(style);
+        box.innerHTML = '<div style="background:rgba(10,15,26,.6);padding:2rem;border-radius:8px;' +
+          'border:1px solid var(--border);text-align:left">' +
+          '<div style="font-size:.78rem;color:var(--muted);margin-bottom:1rem">字体实时渲染 (@font-face Data URI)</div>' +
+          '<div style="font-family:PreviewFont,sans-serif;font-size:2.4rem;line-height:1.4">ABCDEFGHIJKLMNOPQRSTUVWXYZ 1234567890</div>' +
+          '<div style="font-family:PreviewFont,sans-serif;font-size:1.2rem;color:#a5b4fc;margin-top:1rem">' +
+          "The quick brown fox jumps over the lazy dog. 专注探索自由阅读之美。</div></div>";
+        return;
+      }
+
+      try {
+        const text = atob(asset.content);
+        const snippet = text.slice(0, 12000);
+        box.innerHTML = '<pre style="text-align:left;background:rgba(10,15,26,.8);border:1px solid var(--border);' +
+          'border-radius:8px;padding:1rem;max-height:420px;overflow:auto;font-family:var(--mono);' +
+          'font-size:.78rem;color:#e2e8f0;white-space:pre-wrap;word-break:break-all">' +
+          esc(snippet) + (text.length > 12000 ? "\n... (超长文本已截断)" : "") + "</pre>";
+      } catch (_) {
+        box.innerHTML = '<div style="padding:2rem;color:var(--muted)">二进制数据，无法以文本预览。</div>';
+      }
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      box.innerHTML = '<div style="padding:2rem;color:var(--danger)">预览失败：' + esc(err.message) + "</div>";
+    }
+  }
+
+  async function probeOrigin() {
+    const input = $("probe-domain");
+    const domain = input.value.trim();
+    const out = $("probe-result");
+    const btn = $("probe-btn");
+    if (!domain) return toast("请输入要测试的域名", true);
+    btn.disabled = true;
+    btn.textContent = "测试中...";
+    out.classList.remove("hidden");
+    out.textContent = "正在从 Cloudflare 网络请求 https://" + domain + "/ ...";
+    try {
+      const data = await api("/probe?domain=" + encodeURIComponent(domain));
+      out.textContent = JSON.stringify(data, null, 2);
+      if (data.success && data.looksZlib) {
+        toast("该域名可用（HTTP " + data.status + "），把它填进 ZLIBRARY_DOMAIN 即可");
+      } else if (data.success) {
+        toast("能连通但不是 Z-Library（HTTP " + data.status + "）", true);
+      } else {
+        toast("该域名不可用", true);
+      }
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      out.textContent = "测试失败：" + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "测试";
+    }
+  }
+
+  async function showDiag() {
+    $("diag-body").textContent = "加载中...";
+    openModal("diag-modal");
+    try {
+      const data = await api("/diag");
+      $("diag-body").textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      if (err.unauthorized) return logout();
+      $("diag-body").textContent = "诊断失败：" + err.message;
+    }
+  }
+
+  function copyKey(index) {
+    const item = state.assets[index];
+    if (!item) return;
+    navigator.clipboard.writeText(item.key).then(
+      () => toast("路径已复制"),
+      () => toast("复制失败，请手动选择", true)
+    );
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  $("login-form").addEventListener("submit", login);
+
+  const searchInput = $("search-input");
+  searchInput.addEventListener("input", function () {
+    clearTimeout(state.searchTimer);
+    state.searchTimer = setTimeout(fetchAssets, 300);
+  });
+  $("filter-type").addEventListener("change", fetchAssets);
+  $("asset-form").addEventListener("submit", saveAsset);
+
+  const dz = $("dropzone");
+  dz.addEventListener("click", () => $("file-picker").click());
+  ["dragenter", "dragover"].forEach((n) =>
+    dz.addEventListener(n, (e) => { e.preventDefault(); dz.classList.add("dragover"); })
+  );
+  ["dragleave", "drop"].forEach((n) =>
+    dz.addEventListener(n, (e) => { e.preventDefault(); dz.classList.remove("dragover"); })
+  );
+  dz.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+  });
+  $("file-picker").addEventListener("change", (e) => {
+    if (e.target.files.length) processFile(e.target.files[0]);
+  });
+
+  // 暴露给内联 onclick
+  window.openUpload = openUpload;
+  window.closeModal = closeModal;
+  window.logout = logout;
+  window.fetchAssets = fetchAssets;
+  window.previewAsset = previewAsset;
+  window.editAsset = editAsset;
+  window.deleteAsset = deleteAsset;
+  window.confirmClearAll = confirmClearAll;
+  window.showDiag = showDiag;
+  window.probeOrigin = probeOrigin;
+  window.copyKey = copyKey;
+
+  bootstrap();
+})();
+</script>
+</body>
+</html>
